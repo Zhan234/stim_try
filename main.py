@@ -13,6 +13,7 @@ from src.visualization import visualize_results, plot_comparison
 from solutions.correlation_inference import CorrelationBasedInference
 from solutions.reinforcement_learning_inference import ReinforcementLearningInference
 from solutions.soft_xor_inference import SoftXORGradientInference, StableSoftXORGradientInference
+from solutions.sampling_based_inference import SamplingBasedInference, HybridSamplingInference
 
 plt.rcParams['font.sans-serif'] = ['SimHei', 'DejaVu Sans']
 plt.rcParams['axes.unicode_minus'] = False
@@ -20,6 +21,8 @@ plt.rcParams['axes.unicode_minus'] = False
 NUM_SAMPLES = 100000
 NUM_EPISODES = 1000
 NUM_ITERATIONS = 1000
+NUM_SAMPLES_DISTANCE = 1000
+NUM_SAMPLES_EXACT_MATCH = 100
 
 def generate_test_data(num_samples: int = 1000):
     """
@@ -105,6 +108,30 @@ def test_all_inference_methods(test_data: Dict[str, Any]) -> Dict[str, Any]:
     print(f"稳定Soft-XOR推断: {stable_soft_xor_probs}")
     results['stable_soft_xor'] = stable_soft_xor_probs
     
+    # 方法5：基于采样匹配的推断（新方法！）
+    print("\n" + "-" * 40)
+    print("方法5：基于采样匹配的推断（纯采样优化）")
+    print("-" * 40)
+    sampling_inferencer = SamplingBasedInference(edges, num_vertices)
+    sampling_probs = sampling_inferencer.infer_edge_probabilities(
+        observations, num_iterations=NUM_ITERATIONS, 
+        learning_rate=0.5, match_ratio=0.1, num_restarts=3, verbose=True)
+    
+    print(f"采样匹配推断: {sampling_probs}")
+    results['sampling_match'] = sampling_probs
+    
+    # 方法6：混合方法（NLL + 采样匹配）
+    print("\n" + "-" * 40)
+    print("方法6：混合推断（NLL快速收敛 + 采样匹配精调）")
+    print("-" * 40)
+    hybrid_inferencer = HybridSamplingInference(edges, num_vertices)
+    hybrid_probs = hybrid_inferencer.infer_edge_probabilities(
+        observations, num_iterations=NUM_ITERATIONS,
+        learning_rate=0.3, match_ratio=0.1, num_restarts=3, verbose=True)
+    
+    print(f"混合推断: {hybrid_probs}")
+    results['hybrid'] = hybrid_probs
+    
     # 计算误差
     print("\n" + "=" * 60)
     print("推断误差对比")
@@ -112,6 +139,7 @@ def test_all_inference_methods(test_data: Dict[str, Any]) -> Dict[str, Any]:
     
     errors = {}
     sampling_distances = {}
+    exact_match_ratios = {}
     
     for method_name, method_probs in results.items():
         if method_name != 'true':
@@ -119,16 +147,23 @@ def test_all_inference_methods(test_data: Dict[str, Any]) -> Dict[str, Any]:
             error = np.mean(np.abs(method_probs - true_probabilities))
             errors[method_name] = error
             
-            # 新的衡量指标：基于采样的节点值平均距离差距
+            # 新的衡量指标1：基于采样的节点值平均距离差距
             sampling_distance = test_data['simulator'].calculate_sampling_distance_metric(
-                true_probabilities, method_probs, n_samples=100
+                true_probabilities, method_probs, n_samples=NUM_SAMPLES_DISTANCE
             )
             sampling_distances[method_name] = sampling_distance
             
-            print(f"{method_name:25s}: 传统误差={error:.4f}, 采样距离={sampling_distance:.4f}")
+            # 新的衡量指标2：完全匹配次数比例
+            exact_match_ratio = test_data['simulator'].calculate_exact_match_metric(
+                true_probabilities, method_probs, n_samples=NUM_SAMPLES_EXACT_MATCH
+            )
+            exact_match_ratios[method_name] = exact_match_ratio
+            
+            print(f"{method_name:25s}: 传统误差={error:.4f}, 采样距离={sampling_distance:.4f}, 完全匹配率={exact_match_ratio:.4f}")
     
     results['errors'] = errors
     results['sampling_distances'] = sampling_distances
+    results['exact_match_ratios'] = exact_match_ratios
     
     return results
 

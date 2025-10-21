@@ -138,15 +138,17 @@ def plot_comparison(results: Dict[str, Any]):
     method_names = []
     errors = []
     sampling_distances = []
+    exact_match_ratios = []
     
     for method_key, method_name in methods.items():
         if method_key in results['errors']:
             method_names.append(method_name)
             errors.append(results['errors'][method_key])
             sampling_distances.append(results['sampling_distances'][method_key])
+            exact_match_ratios.append(results['exact_match_ratios'][method_key])
     
     # 创建子图
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(20, 8))
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(30, 8))
     
     # 子图1：传统误差比较
     colors = ['lightcoral', 'salmon', 'red', 'darkred', 'maroon']
@@ -181,7 +183,44 @@ def plot_comparison(results: Dict[str, Any]):
     
     ax2.grid(True, alpha=0.3, axis='y')
     
+    # 子图3：完全匹配率比较
+    bars3 = ax3.bar(method_names, exact_match_ratios, color=colors[:len(method_names)])
+    
+    ax3.set_title('完全匹配率比较（采样结果完全相同的比例）', fontsize=16, fontweight='bold', pad=20)
+    ax3.set_xlabel('推断方法', fontsize=14, fontweight='bold')
+    ax3.set_ylabel('完全匹配率', fontsize=14, fontweight='bold')
+    ax3.tick_params(axis='x', rotation=45, labelsize=12)
+    ax3.tick_params(axis='y', labelsize=12)
+    
+    # 在柱子上添加数值标签
+    for bar, ratio in zip(bars3, exact_match_ratios):
+        ax3.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.001, 
+                f'{ratio:.4f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+    
+    ax3.grid(True, alpha=0.3, axis='y')
+    
     # 使用subplots_adjust替代tight_layout，提供更好的控制
-    plt.subplots_adjust(left=0.08, right=0.95, top=0.9, bottom=0.15, wspace=0.3)
+    plt.subplots_adjust(left=0.05, right=0.95, top=0.9, bottom=0.15, wspace=0.2)
     plt.savefig('./pic/comparison_chart.png', dpi=300, bbox_inches='tight')
     plt.show()
+    
+    # 打印详细比较
+    print("\n" + "=" * 100)
+    print("详细性能比较")
+    print("=" * 100)
+    print(f"{'方法':<20s} {'传统误差':<12s} {'采样距离':<12s} {'完全匹配率':<12s} {'综合评分':<12s}")
+    print("-" * 100)
+    
+    for i, method_name in enumerate(method_names):
+        traditional_error = errors[i]
+        sampling_distance = sampling_distances[i]
+        exact_match_ratio = exact_match_ratios[i]
+        # 综合评分：三个指标的加权平均（可以根据需要调整权重）
+        composite_score = 0.4 * traditional_error + 0.3 * sampling_distance + 0.3 * (1 - exact_match_ratio)
+        print(f"{method_name:<20s} {traditional_error:<12.4f} {sampling_distance:<12.4f} {exact_match_ratio:<12.4f} {composite_score:<12.4f}")
+    
+    print("\n说明：")
+    print("- 传统误差：边概率的平均绝对误差")
+    print("- 采样距离：基于采样的节点值平均距离差距")
+    print("- 完全匹配率：采样结果完全相同的比例（越高越好）")
+    print("- 综合评分：三个指标的加权平均（越低越好）")

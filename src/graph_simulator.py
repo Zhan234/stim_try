@@ -82,6 +82,43 @@ class GraphFlipSimulator:
         
         return average_distance
     
+    def calculate_exact_match_metric(self, true_probabilities: np.ndarray, 
+                                   inferred_probabilities: np.ndarray, 
+                                   n_samples: int = 1000) -> float:
+        """
+        计算完全匹配次数衡量指标
+        
+        Args:
+            true_probabilities: 真实边概率分布A
+            inferred_probabilities: 推断边概率分布B  
+            n_samples: 采样次数
+            
+        Returns:
+            exact_match_ratio: 完全匹配的样本比例 (0-1之间)
+        """
+        if true_probabilities.shape[0] != self.num_edges or inferred_probabilities.shape[0] != self.num_edges:
+            raise ValueError("概率分布长度必须与边数匹配")
+        
+        # 使用真实概率分布进行n次采样
+        true_samples = self.simulate_flips(true_probabilities, n_samples)
+        
+        # 使用推断概率分布进行n次采样
+        inferred_samples = self.simulate_flips(inferred_probabilities, n_samples)
+        
+        # 计算完全匹配的次数
+        # 比较A的n次采样和B的n次采样中，有多少个样本是相同的
+        exact_matches = 0
+        for true_sample in true_samples:
+            for inferred_sample in inferred_samples:
+                if np.array_equal(true_sample, inferred_sample):
+                    exact_matches += 1
+                    break  # 找到一个匹配就跳出内层循环
+        
+        # 返回匹配比例（相对于A的样本数）
+        exact_match_ratio = exact_matches / n_samples
+        
+        return exact_match_ratio
+    
 
 
 def create_test_graph():
