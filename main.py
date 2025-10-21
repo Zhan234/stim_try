@@ -18,7 +18,7 @@ from solutions.sampling_based_inference import SamplingBasedInference, HybridSam
 plt.rcParams['font.sans-serif'] = ['SimHei', 'DejaVu Sans']
 plt.rcParams['axes.unicode_minus'] = False
 
-NUM_SAMPLES = 100000
+NUM_SAMPLES = 10000
 NUM_EPISODES = 1000
 NUM_ITERATIONS = 1000
 NUM_SAMPLES_DISTANCE = 1000
@@ -108,17 +108,17 @@ def test_all_inference_methods(test_data: Dict[str, Any]) -> Dict[str, Any]:
     print(f"稳定Soft-XOR推断: {stable_soft_xor_probs}")
     results['stable_soft_xor'] = stable_soft_xor_probs
     
-    # 方法5：基于采样匹配的推断（新方法！）
-    print("\n" + "-" * 40)
-    print("方法5：基于采样匹配的推断（纯采样优化）")
-    print("-" * 40)
-    sampling_inferencer = SamplingBasedInference(edges, num_vertices)
-    sampling_probs = sampling_inferencer.infer_edge_probabilities(
-        observations, num_iterations=NUM_ITERATIONS, 
-        learning_rate=0.5, match_ratio=0.1, num_restarts=3, verbose=True)
+    # 方法5：基于采样匹配的推断
+    # print("\n" + "-" * 40)
+    # print("方法5：基于采样匹配的推断（纯采样优化）")
+    # print("-" * 40)
+    # sampling_inferencer = SamplingBasedInference(edges, num_vertices)
+    # sampling_probs = sampling_inferencer.infer_edge_probabilities(
+    #     observations, num_iterations=NUM_ITERATIONS, 
+    #     learning_rate=0.5, match_ratio=0.1, num_restarts=3, verbose=True)
     
-    print(f"采样匹配推断: {sampling_probs}")
-    results['sampling_match'] = sampling_probs
+    # print(f"采样匹配推断: {sampling_probs}")
+    # results['sampling_match'] = sampling_probs
     
     # 方法6：混合方法（NLL + 采样匹配）
     print("\n" + "-" * 40)
